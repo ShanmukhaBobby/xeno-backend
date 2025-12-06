@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id          Int        @id @default(autoincrement())
+  name        String
+  identifier  String     @unique
+  shopDomain  String
+  accessToken String
+  createdAt   DateTime   @default(now())
+  customers   Customer[]
+  orders      Order[]
+  products    Product[]
+}
+
+model Customer {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  shopifyId  String   @unique
+  email      String?
+  firstName  String?
+  lastName   String?
+  totalSpent Float    @default(0)
+  createdAt  DateTime @default(now())
+
+  // <-- add opposite relation field for orders
+  orders Order[] @relation("CustomerOrders")
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  shopifyId String   @unique
+  title     String
+  price     Float
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id         Int       @id @default(autoincrement())
+  tenantId   Int
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  shopifyId  String    @unique
+  customerId Int?
+  // make the relation explicit and name it to match the Customer side
+  customer   Customer? @relation("CustomerOrders", fields: [customerId], references: [id])
+  totalPrice Float
+  createdAt  DateTime
+}
